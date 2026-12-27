@@ -4,11 +4,8 @@ on:
   push:
     branches:
       - main
-      - master
     paths:
-      - 'app/**'
-      - '*.gradle'
-      - 'gradle.properties'
+      - 'SNAPPY_KEYBOARD_ANDROID_PROJECT.zip'
       - '.github/workflows/build-apk.yml'
 permissions:
   contents: read
@@ -17,36 +14,34 @@ jobs:
     name: Build Android APK
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Repository
+      - name: Checkout
         uses: actions/checkout@v4
-      - name: Setup JDK 17
+      - name: Extract Project
+        run: |
+          unzip -q SNAPPY_KEYBOARD_ANDROID_PROJECT.zip -d .
+          test -f SnappyKeyboardAndroid/settings.gradle
+          test -f SnappyKeyboardAndroid/app/build.gradle
+          test -f SnappyKeyboardAndroid/app/src/main/assets/snappy.html
+      - name: Setup JDK
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-          cache: gradle
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Check Project Files
-        run: |
-          test -f settings.gradle
-          test -f build.gradle
-          test -f app/build.gradle
-          test -f app/src/main/AndroidManifest.xml
-          test -f app/src/main/assets/snappy.html
-      - name: Build Debug APK
-        run: gradle --no-daemon assembleDebug
+      - name: Build APK
+        run: gradle --no-daemon -p SnappyKeyboardAndroid assembleDebug
       - name: Verify APK
         run: |
-          APK="app/build/outputs/apk/debug/app-debug.apk"
+          APK="SnappyKeyboardAndroid/app/build/outputs/apk/debug/app-debug.apk"
           test -f "$APK"
           ls -lh "$APK"
-      - name: Upload APK Artifact
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Snappy-Keyboard-Debug-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: SnappyKeyboardAndroid/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
